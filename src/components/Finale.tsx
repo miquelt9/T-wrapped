@@ -1,17 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowLeftRight, Check, Download, RefreshCw } from 'lucide-react';
 import type { Wrapped } from '../utils/years';
-import { makePoster, posters } from '../utils/imageExport';
+import { makePoster, posters, type PosterMode } from '../utils/imageExport';
 import { quantity, validations, yearRange } from '../utils/dates';
 import { ShareButton } from './ShareButton';
 import { Credit } from './Brand';
 
 export type PosterOptions = {
   theme: number;
-  hide: boolean;
+  mode: PosterMode;
   setTheme: (theme: number) => void;
-  setHide: (hide: boolean) => void;
+  setMode: (mode: PosterMode) => void;
 };
+const modes: { value: PosterMode; label: string }[] = [
+  { value: 'parades', label: 'Parades' },
+  { value: 'operadores', label: 'Operadores' },
+  { value: 'ambdues', label: 'Ambdues' },
+];
 
 type Props = {
   hidden: boolean;
@@ -36,7 +41,7 @@ export function Finale({
   chooseYear,
   compare,
 }: Props) {
-  const { theme, setTheme, hide, setHide } = poster;
+  const { theme, setTheme, mode, setMode } = poster;
   const [error, setError] = useState('');
   const [result, setResult] = useState<{
     url: string;
@@ -44,31 +49,55 @@ export function Finale({
     canShare: boolean;
     key: string;
   }>();
-  const key = `${theme}-${hide}`;
-  const privacy = hide ? ', sense els noms de les parades' : '';
+  const key = `${theme}-${mode}`;
+  const privacy = mode === 'operadores' ? ', sense els noms de les parades' : '';
   const comparing = 'years' in wrapped;
-  const hasNames = comparing
-    ? wrapped.stations.length > 0 && wrapped.stations[0].total !== wrapped.stations[1]?.total
-    : !!wrapped.stations.length;
+  const hasChoice = comparing
+    ? wrapped.stations.length > 0 || wrapped.years.some(({ summary }) => summary.agencies.length)
+    : !!wrapped.stations.length && !!wrapped.agencies.length;
   const posterAlt = comparing
     ? `Comparativa de ${wrapped.years.map(({ year, summary }) => `${year} (${validations(summary.total)})`).join(', ')}${privacy}. ${wrapped.period}.`
     : `Resum de ${yearRange(wrapped.first.date, wrapped.last.date)} amb ${validations(wrapped.total)} i ${quantity(wrapped.activeDays, 'dia actiu', 'dies actius')}${privacy}.`;
+  const shownUrl = useRef('');
+  const posterRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
   useEffect(() => {
     let current = true;
-    let url = '';
-    setResult(undefined);
     setError('');
-    makePoster(wrapped, theme, hide, demo)
-      .then((file) => {
+    makePoster(wrapped, theme, mode, demo)
+      .then(async (file) => {
         if (!current) return;
-        url = URL.createObjectURL(file);
+        const url = URL.createObjectURL(file);
+        // Decode the new poster before swapping it in. Some mobile browsers
+        // defer decoding a large off-screen image until the user scrolls,
+        // which made the updated poster appear only after scrolling.
+        const preload = new Image();
+        preload.src = url;
+        try {
+          await preload.decode();
+        } catch {
+          // Decoding is best-effort; the <img> below still loads eagerly.
+        }
+        if (!current) {
+          URL.revokeObjectURL(url);
+          return;
+        }
         let canShare = false;
         try {
           canShare = !!navigator.share && !!navigator.canShare?.({ files: [file] });
         } catch {
           canShare = false;
         }
+        // Keep the previous poster on screen while regenerating; revoke its
+        // URL only after the new image has been rendered and painted.
+        const previous = shownUrl.current;
+        shownUrl.current = url;
         setResult({ file, url, canShare, key });
+        if (previous) {
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => URL.revokeObjectURL(previous))
+          );
+        }
       })
       .catch(() => {
         if (current)
@@ -76,19 +105,49 @@ export function Finale({
       });
     return () => {
       current = false;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [wrapped, theme, hide, demo, key]);
+  }, [wrapped, theme, mode, demo, key]);
+  useEffect(
+    () => () => {
+      if (shownUrl.current) URL.revokeObjectURL(shownUrl.current);
+    },
+    []
+  );
+  // On small screens the controls sit below the poster, so after changing
+  // mode/theme the poster can be mostly off-screen and the update invisible
+  // until the user scrolls back. Bring it into view in that case only.
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    const poster = posterRef.current;
+    if (!poster || hidden) return;
+    const rect = poster.getBoundingClientRect();
+    const visible =
+      Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+    if (visible < rect.height / 2) {
+      poster.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    }
+  }, [theme, mode, hidden]);
 
   const ready = result?.key === key;
+  const updating = !!result && !ready;
   return (
     <section className="finale" hidden={hidden}>
-      <div className="poster">
-        {ready ? (
-          <img src={result.url} alt={posterAlt} />
+      <div className="poster" ref={posterRef} aria-busy={updating || !result}>
+        {result ? (
+          <img
+            src={result.url}
+            alt={posterAlt}
+            className={updating ? 'updating' : ''}
+            loading="eager"
+            decoding="async"
+          />
         ) : (
           <span>{error || 'Preparant la imatge…'}</span>
         )}
+        {updating && <span className="poster-status">Actualitzant la imatge…</span>}
       </div>
       <div className="customize">
         <h1>{comparing ? 'La comparativa' : demo ? 'Un any de mostra' : 'El teu resum'}</h1>
@@ -114,11 +173,22 @@ export function Finale({
             </button>
           ))}
         </div>
-        {hasNames && (
-          <label className="hide-stops">
-            <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />
-            Amaga els noms de les parades
-          </label>
+        {hasChoice && (
+          <fieldset className="poster-mode">
+            <legend>Mostra a la imatge</legend>
+            {modes.map(({ value, label }) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="poster-mode"
+                  value={value}
+                  checked={mode === value}
+                  onChange={() => setMode(value)}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
         )}
         <div className="save">
           {ready && result.canShare && (
