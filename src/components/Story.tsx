@@ -63,10 +63,31 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
     : questions(wrapped)[chapter];
   const duration = final ? 0 : tunnel ? 4100 : question ? 15000 : comparing ? 14000 : 9500;
   const score = Object.values(answers);
+  const indexRef = useRef(0);
+  indexRef.current = index;
   const go = useCallback(
-    (i: number) => setIndex(Math.max(0, Math.min(i, screens.length - 1))),
+    (i: number) => {
+      const target = Math.max(0, Math.min(i, screens.length - 1));
+      if (target === indexRef.current) return;
+      // One history entry per screen, so browser Back/Forward walk the story
+      // instead of leaving the site.
+      window.history.pushState({ twScreen: target }, '');
+      setIndex(target);
+    },
     [screens.length]
   );
+  useEffect(() => {
+    // Sentinel entry for the first screen: Back from here returns home.
+    window.history.pushState({ twScreen: 0 }, '');
+    const onPop = (event: PopStateEvent) => {
+      const target = (event.state as { twScreen?: unknown } | null)?.twScreen;
+      if (typeof target === 'number') setIndex(Math.max(0, Math.min(target, screens.length - 1)));
+      else exit();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const next = () => go(index + 1);
   const { stopped, bar, toggle, pause, progress } = usePlayback(index, duration, next, reduced);
   const sound = useChime(index, stopped || final);
