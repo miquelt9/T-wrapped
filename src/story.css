@@ -516,6 +516,21 @@
 .story-end .frame {
   padding-block: 12px;
 }
+/* Keep the finale controls on screen: the story fits the viewport and only
+   the middle frame scrolls when the poster and options are too tall. */
+.story-end {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.story-end .frame {
+  min-height: 0;
+  overflow-y: auto;
+  align-items: start;
+}
+.story-end .story-controls {
+  background: var(--surface);
+}
 .finale {
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   max-width: 1280px;
@@ -1238,5 +1253,18 @@
   .made-here,
   .final-back {
     font-size: 13px;
+  }
+}
+
+@media (max-width: 850px) and (max-height: 720px) {
+  .story-end .poster {
+    width: min(46vw, 19svh);
+  }
+  .story-end .customize h1 {
+    font-size: 30px;
+    margin-bottom: 6px;
+  }
+  .story-end .finale {
+    gap: 12px;
   }
 }
