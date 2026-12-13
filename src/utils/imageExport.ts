@@ -5,6 +5,8 @@ import { agencyName } from './analyzeData';
 import { pine, burst, drawCoil, ink, mint, lime, orange, paper, pink } from './art';
 import { number, quantity, yearRange } from './dates';
 
+export type PosterMode = 'parades' | 'operadores' | 'ambdues';
+
 export const posters = [
   { name: 'Menta', bg: mint, fg: ink, art: lime, accent: orange, block: ink, inside: lime },
   { name: 'Taronja', bg: orange, fg: ink, art: pink, accent: lime, block: pine, inside: paper },
@@ -16,7 +18,7 @@ export function drawPoster(
   card: CanvasImageSource,
   s: Wrapped,
   theme: number,
-  privateMode: boolean,
+  mode: PosterMode,
   demo: boolean
 ) {
   canvas.width = 1080;
@@ -134,7 +136,22 @@ export function drawPoster(
       );
     });
     const top = stations[0];
-    if (!privateMode && top && top.total !== stations[1]?.total) {
+    const agencyTotals = new Map<string, number>();
+    for (const { summary } of years)
+      for (const { name, count } of summary.agencies)
+        agencyTotals.set(name, (agencyTotals.get(name) ?? 0) + count);
+    const topAgency = [...agencyTotals].sort((a, b) => b[1] - a[1])[0];
+    const showStation = mode !== 'operadores' && top && top.total !== stations[1]?.total;
+    const showAgency = mode !== 'parades' && topAgency;
+    if (showStation && showAgency) {
+      text('Parada amb més validacions en total', 68, 1562, 40, 944, 600);
+      text(top.name, 65, 1648, 76, 950, 900);
+      text('Operadora amb més validacions en total', 68, 1708, 40, 944, 600);
+      text(agencyName(topAgency[0]), 65, 1794, 76, 950, 900);
+    } else if (showAgency) {
+      text('Operadora amb més validacions en total', 68, 1580, 44, 944, 600);
+      text(agencyName(topAgency[0]), 65, 1713, 112, 950, 900);
+    } else if (showStation) {
       text('Parada amb més validacions en total', 68, 1580, 44, 944, 600);
       text(top.name, 65, 1713, 112, 950, 900);
     } else if (years.every((y) => y.summary.stations.length)) {
@@ -167,41 +184,57 @@ export function drawPoster(
       text(number(n), 68 + i * 324, 875, 132, 290, 900);
       text(label, 68 + i * 324, 940, 43, 288, 700);
     });
-    const operators = privateMode || !s.stations.length;
-    const items = (operators ? s.agencies : s.stations).slice(0, 5);
+    const showStations = mode !== 'operadores' && !!s.stations.length;
+    const showAgencies = mode !== 'parades' && !!s.agencies.length;
     ctx.fillStyle = block;
     ctx.fillRect(0, 1013, 1080, 568);
-    if (items.length) {
-      text(
-        operators ? 'Les meves operadores' : 'Les meves parades',
-        68,
-        1109,
-        59,
-        735,
-        900,
-        inside
-      );
-      text('Validacions', 1012, 1108, 34, 201, 600, inside, 'right');
+    const drawList = (
+      title: string,
+      items: { name: string; count: number }[],
+      operators: boolean,
+      titleY: number,
+      firstRowY: number,
+      rowGap: number,
+      size: number
+    ) => {
+      text(title, 68, titleY, size + 4, 735, 900, inside);
+      text('Validacions', 1012, titleY - 1, 34, 201, 600, inside, 'right');
       items.forEach(({ name, count }, i) => {
-        const y = 1122 + (i + 1) * (397 / (items.length + 0.15));
+        const y = firstRowY + i * rowGap;
         text(
           String(items.findIndex((item) => item.count === count) + 1),
           68,
           y,
-          49,
+          size - 6,
           60,
           700,
           inside
         );
-        text(operators ? agencyName(name) : name, 145, y, 55, 688, 800, inside);
-        text(number(count), 1012, y, 53, 150, 900, inside, 'right');
+        text(operators ? agencyName(name) : name, 145, y, size, 688, 800, inside);
+        text(number(count), 1012, y, size - 2, 150, 900, inside, 'right');
       });
+    };
+    if (showStations && showAgencies) {
+      drawList('Les meves parades', s.stations.slice(0, 3), false, 1078, 1138, 62, 48);
+      drawList('Les meves operadores', s.agencies.slice(0, 3), true, 1352, 1412, 62, 48);
+    } else if (showStations || showAgencies) {
+      const operators = showAgencies;
+      const items = (operators ? s.agencies : s.stations).slice(0, 5);
+      drawList(
+        operators ? 'Les meves operadores' : 'Les meves parades',
+        items,
+        operators,
+        1109,
+        1122 + 397 / (items.length + 0.15),
+        397 / (items.length + 0.15),
+        55
+      );
     } else {
       text('He validat la T-Mobilitat', 68, 1230, 65, 944, 800, inside);
       text(quantity(s.activeDays, 'dia', 'dies diferents'), 62, 1430, 152, 944, 900, inside);
     }
     const mainOperator =
-      !operators && s.agencies.length && s.agencies[0].count !== s.agencies[1]?.count;
+      mode === 'parades' && s.agencies.length && s.agencies[0].count !== s.agencies[1]?.count;
     text(mainOperator ? 'Operadora més freqüent' : 'Rècord en un sol dia', 68, 1670, 39, 920, 600);
     text(
       mainOperator
@@ -216,7 +249,7 @@ export function drawPoster(
   }
 }
 
-export async function makePoster(s: Wrapped, theme: number, privateMode: boolean, demo: boolean) {
+export async function makePoster(s: Wrapped, theme: number, mode: PosterMode, demo: boolean) {
   const card = new Image();
   card.src = cardFront;
   await Promise.all([
@@ -225,7 +258,7 @@ export async function makePoster(s: Wrapped, theme: number, privateMode: boolean
     document.fonts.load('600 40px Archivo'),
   ]);
   const canvas = document.createElement('canvas');
-  drawPoster(canvas, card, s, theme, privateMode, demo);
+  drawPoster(canvas, card, s, theme, mode, demo);
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error())), 'image/png')
   );
