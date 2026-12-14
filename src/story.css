@@ -567,19 +567,20 @@
   border: 2px solid;
 }
 .poster-mode {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
   border: 0;
-  margin: 0;
+  margin: 12px 0 0;
   padding: 0;
   font-size: 18px;
 }
 .poster-mode legend {
-  float: left;
-  margin-right: 12px;
   padding: 0;
-  line-height: 48px;
+  margin-bottom: 2px;
 }
 .poster-mode label {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 7px;
   min-height: 48px;
@@ -766,10 +767,14 @@
   }
   .customize .swatches,
   .again,
-  .save,
-  .poster-mode {
+  .save {
     justify-content: center;
     gap: 10px;
+  }
+  .poster-mode {
+    width: fit-content;
+    margin-inline: auto;
+    text-align: left;
   }
   .save {
     margin: 6px 0;
