@@ -67,6 +67,29 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
     (i: number) => setIndex(Math.max(0, Math.min(i, screens.length - 1))),
     [screens.length]
   );
+  // One sentinel history entry for the whole story: browser Back closes the
+  // story, exactly like the X, instead of leaving the site.
+  const closed = useRef(false);
+  useEffect(() => {
+    window.history.pushState({ twStory: true }, '');
+    const onPop = () => {
+      if (closed.current) return;
+      closed.current = true;
+      exit();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Leaving via X/Escape/finale also drops the sentinel entry, so the next
+  // Back press is not swallowed by a story that is no longer open.
+  const leave = (action: () => void) => {
+    if (closed.current) return;
+    closed.current = true;
+    if ((window.history.state as { twStory?: unknown } | null)?.twStory) window.history.back();
+    action();
+  };
+  const close = () => leave(exit);
   const next = () => go(index + 1);
   const { stopped, bar, toggle, pause, progress } = usePlayback(index, duration, next, reduced);
   const sound = useChime(index, stopped || final);
@@ -104,8 +127,8 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
               go(0);
             }}
             compare={compare}
-            chooseYear={compare && !demo ? exit : undefined}
-            reset={reset}
+            chooseYear={compare && !demo ? close : undefined}
+            reset={() => leave(reset)}
           />
           {community && <Community paused={stopped} />}
         </>
@@ -152,7 +175,7 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
         (event.target instanceof Element && event.target.closest('dialog'))
       )
         return;
-      if (event.key === 'Escape') return exit();
+      if (event.key === 'Escape') return close();
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
         return;
       if (event.key === 'ArrowRight') go(index + 1);
@@ -164,7 +187,9 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
     }
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, [exit, final, go, index, toggle]);
+    // close is stable in practice: it only reads refs and the exit prop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [final, go, index, toggle]);
 
   return (
     <div
@@ -220,7 +245,7 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
               </button>
             </>
           )}
-          <button className="round" onClick={exit} aria-label="Tanca el resum">
+          <button className="round" onClick={close} aria-label="Tanca el resum">
             <X />
           </button>
         </div>
