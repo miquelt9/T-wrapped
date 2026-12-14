@@ -38,6 +38,7 @@ export function Finale({
 }: Props) {
   const { theme, setTheme, hide, setHide } = poster;
   const [error, setError] = useState('');
+  const [shareFailed, setShareFailed] = useState(false);
   const [result, setResult] = useState<{ url: string; file: File; key: string }>();
   const key = `${theme}-${hide}`;
   const privacy = hide ? ', sense els noms de les parades' : '';
@@ -117,11 +118,7 @@ export function Finale({
               <ShareButton
                 className="primary"
                 file={result.file}
-                onFailure={() =>
-                  setError(
-                    'Aquest navegador no pot compartir la imatge directament. Descarrega el PNG i envia’l des del dispositiu.'
-                  )
-                }
+                onFailure={() => { setShareFailed(true); setError('Aquest navegador no pot compartir la imatge directament. Descarrega el PNG i envia’l des del dispositiu.'); }}
               />
               <a className="outline" href={result.url} download={result.file.name}>
                 <Download size={21} />
@@ -139,7 +136,9 @@ export function Finale({
               </button>
             </>
           )}
-          <ShareButton className="outline" />
+          {/* The link travels in the shared text; only offer it separately
+              when sharing the image itself is not possible. */}
+          {shareFailed && <ShareButton className="outline" />}
         </div>
         {error && <p role="alert">{error}</p>}
         {compare && (
