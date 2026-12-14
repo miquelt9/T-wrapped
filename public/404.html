@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 - No trobada | T-Wrapped</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#a9dce0" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100svh; overflow: hidden;
+        background: #a9dce0; color: #176273;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        text-align: center;
+      }
+      .sky { position: fixed; inset: 0; width: 100%; height: 100%; }
+      .clouds {
+        position: fixed; left: 0; right: 0; bottom: 0; height: 28svh;
+        background:
+          radial-gradient(circle at 8% 118%, #fff 0 17vmax, transparent 17.2vmax),
+          radial-gradient(circle at 34% 128%, #fff 0 20vmax, transparent 20.2vmax),
+          radial-gradient(circle at 62% 115%, #fff 0 16vmax, transparent 16.2vmax),
+          radial-gradient(circle at 88% 126%, #fff 0 19vmax, transparent 19.2vmax),
+          linear-gradient(#fff, #fff) bottom / 100% 9svh no-repeat;
+      }
+      main {
+        position: relative; z-index: 1; min-height: 100svh;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 24px 20px 20svh;
+      }
+      .scene { position: relative; width: min(340px, 78vw); aspect-ratio: 1; display: grid; place-items: center; }
+      .halftone {
+        position: absolute; inset: 4%; border-radius: 50%;
+        background-image: radial-gradient(circle, #fff 2.4px, transparent 2.9px);
+        background-size: 15px 15px;
+        -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 72%);
+        mask-image: radial-gradient(circle, #000 58%, transparent 72%);
+      }
+      .ufo { position: relative; width: 88%; height: auto; }
+      h1 { margin: 6px 0 10px; font-size: clamp(34px, 8vw, 54px); font-weight: 800; line-height: 1.05; }
+      p { margin: 0 0 26px; max-width: 34ch; font-size: clamp(16px, 4.4vw, 19px); line-height: 1.45; }
+      a.button {
+        display: inline-block; background: #176273; color: #fff;
+        font-weight: 700; font-size: 18px; text-decoration: none;
+        padding: 15px 34px; border-radius: 999px;
+        box-shadow: 0 8px 20px rgb(23 98 115 / 0.3);
+      }
+      a.button:hover { background: #1ca9c9; }
+      a.button:focus-visible { outline: 3px solid #176273; outline-offset: 3px; }
+      @media (max-height: 560px) {
+        .scene { width: min(210px, 60vw); }
+        main { padding-bottom: 14svh; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sky" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="#176273" stroke-width="1.6" stroke-dasharray="5 7" opacity="0.55">
+        <polyline points="70,120 150,70 235,115 300,60" />
+        <polyline points="720,80 800,140 885,95 945,160" />
+        <polyline points="90,330 160,290 225,340" />
+        <polyline points="790,320 865,275 935,330" />
+        <circle cx="150" cy="70" r="5" /><circle cx="800" cy="140" r="5" />
+        <circle cx="160" cy="290" r="4" /><circle cx="865" cy="275" r="4" />
+        <circle cx="620" cy="60" r="16" /><circle cx="380" cy="95" r="11" />
+        <polygon points="660,215 688,262 632,262" />
+        <polygon points="300,215 324,256 276,256" />
+      </g>
+      <g stroke="#176273" stroke-width="2.4" stroke-linecap="round" opacity="0.6">
+        <path d="M120 205v22M109 216h22" /><path d="M905 225v22M894 236h22" />
+        <path d="M545 45v18M536 54h18" /><path d="M70 455v18M61 464h18" />
+        <path d="M945 450v18M936 459h18" />
+      </g>
+      <g fill="#176273" opacity="0.5">
+        <circle cx="70" cy="120" r="3.5" /><circle cx="235" cy="115" r="3.5" />
+        <circle cx="885" cy="95" r="3.5" /><circle cx="720" cy="80" r="3.5" />
+        <circle cx="455" cy="150" r="3" /><circle cx="565" cy="120" r="3" />
+      </g>
+    </svg>
+    <main>
+      <div class="scene">
+        <div class="halftone" aria-hidden="true"></div>
+        <svg class="ufo" viewBox="0 0 320 300" role="img" aria-label="Un OVNI buscant la pàgina">
+          <g stroke="#176273" stroke-width="2" stroke-dasharray="6 8" opacity="0.65">
+            <line x1="118" y1="196" x2="82" y2="282" />
+            <line x1="202" y1="196" x2="238" y2="282" />
+            <line x1="160" y1="200" x2="160" y2="286" />
+          </g>
+          <ellipse cx="160" cy="288" rx="82" ry="9" fill="none" stroke="#176273" stroke-width="2" stroke-dasharray="6 8" opacity="0.65" />
+          <g stroke="#176273" stroke-width="5" stroke-linecap="round">
+            <line x1="104" y1="182" x2="82" y2="226" />
+            <line x1="216" y1="182" x2="238" y2="226" />
+          </g>
+          <g fill="#176273">
+            <ellipse cx="78" cy="230" rx="17" ry="6" />
+            <ellipse cx="242" cy="230" rx="17" ry="6" />
+          </g>
+          <g stroke="#176273" stroke-width="2.5" stroke-linejoin="round">
+            <polygon points="160,28 112,62 160,84" fill="#ffffff" />
+            <polygon points="160,28 208,62 160,84" fill="#d9f2f5" />
+            <polygon points="112,62 84,112 128,122 160,84" fill="#eaf8fa" />
+            <polygon points="208,62 236,112 192,122 160,84" fill="#bfe7ec" />
+            <polygon points="128,122 160,84 192,122 160,132" fill="#ffffff" />
+            <polygon points="84,112 128,122 118,140 80,132" fill="#d9f2f5" />
+            <polygon points="236,112 192,122 202,140 240,132" fill="#eaf8fa" />
+          </g>
+          <circle cx="160" cy="24" r="7" fill="#1ca9c9" stroke="#176273" stroke-width="2.5" />
+          <path d="M38 148 Q160 108 282 148 Q272 190 160 196 Q48 190 38 148 Z" fill="#ffffff" stroke="#176273" stroke-width="2.5" stroke-linejoin="round" />
+          <path d="M52 158 Q160 128 268 158 Q258 184 160 189 Q62 184 52 158 Z" fill="#1ca9c9" stroke="#176273" stroke-width="2.5" stroke-linejoin="round" />
+          <g fill="#ffffff" stroke="#176273" stroke-width="2">
+            <circle cx="96" cy="166" r="7" /><circle cx="160" cy="174" r="7" /><circle cx="224" cy="166" r="7" />
+          </g>
+        </svg>
+      </div>
+      <h1>404 - No trobada</h1>
+      <p>Hem buscat per tot l’espai, però aquesta pàgina no existeix.</p>
+      <a class="button" href="/">Torna a l’inici</a>
+    </main>
+    <div class="clouds" aria-hidden="true"></div>
+  </body>
+</html>
