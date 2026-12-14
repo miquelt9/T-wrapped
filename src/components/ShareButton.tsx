@@ -26,7 +26,13 @@ export function ShareButton({ file, className = '', disabled, onFailure }: Props
       try {
         await navigator.share(
           file
-            ? { files: [file], title: 'El meu T-Wrapped', text: 'El meu any amb la T-Mobilitat' }
+            ? {
+                files: [file],
+                title: 'El meu T-Wrapped',
+                // Link inside the text: several targets drop `url` when
+                // files are attached, but keep the text with the image.
+                text: `El meu any amb la T-Mobilitat: ${url}`,
+              }
             : { url, title: 'T-Wrapped | El teu any amb la T-Mobilitat' }
         );
         return;
