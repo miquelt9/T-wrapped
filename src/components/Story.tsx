@@ -63,6 +63,8 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
     : questions(wrapped)[chapter];
   const duration = final ? 0 : tunnel ? 4100 : question ? 15000 : comparing ? 14000 : 9500;
   const score = Object.values(answers);
+  // The community page after the finale is not part of the story count.
+  const counted = screens.filter((name) => name !== 'community');
   const go = useCallback(
     (i: number) => setIndex(Math.max(0, Math.min(i, screens.length - 1))),
     [screens.length]
@@ -200,7 +202,7 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
       style={{ '--surface': surface, '--text': text } as CSSProperties}
     >
       <nav className="progress" aria-label="Pantalles del resum">
-        {screens.map((name, i) => (
+        {counted.map((name, i) => (
           <button
             key={name}
             aria-label={names[name]}
@@ -209,7 +211,7 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
           >
             <span
               key={i === index ? 'current' : 'other'}
-              className={i < index || (final && i === index) ? 'complete' : ''}
+              className={i < index || (final && i === counted.length - 1) ? 'complete' : ''}
               ref={i === index && !final ? bar : null}
             />
           </button>
@@ -298,7 +300,7 @@ export function Story({ wrapped, exit, reset, demo, compare, poster }: StoryProp
                 </button>
               )}
               <span>
-                {index + 1} / {screens.length}
+                {Math.min(index + 1, counted.length)} / {counted.length}
               </span>
             </div>
             <button className={final ? 'outline about' : 'forward'} onClick={next}>

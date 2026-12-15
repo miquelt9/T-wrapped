@@ -6,6 +6,7 @@ import type { Wrapped, YearData, Comparison } from './utils/years';
 import { useTransportData } from './hooks/useTransportData';
 import { demoYears } from './utils/demo';
 import { campaignYear } from './utils/dates';
+import type { PosterMode } from './utils/imageExport';
 import './home.css';
 
 type Run = { wrapped: Wrapped; demo: boolean; id: number };
@@ -17,7 +18,7 @@ function App() {
   const [picker, setPicker] = useState<Selection | null>(null);
   // Keep the user's privacy choice when changing years or replaying a story.
   const [theme, setTheme] = useState(0);
-  const [hide, setHide] = useState(false);
+  const [mode, setMode] = useState<PosterMode>('parades');
   const exit = () => {
     setStory(null);
     window.scrollTo(0, 0);
@@ -40,14 +41,14 @@ function App() {
         <Story
           key={story.id}
           wrapped={story.wrapped}
-          poster={{ theme, hide, setTheme, setHide }}
+          poster={{ theme, mode, setTheme, setMode }}
           demo={story.demo}
           exit={exit}
           compare={story.demo || data.years.length > 1 ? () => compare(story.demo) : undefined}
           reset={() => {
             if (!story.demo) data.clear();
             setTheme(0);
-            setHide(false);
+            setMode('parades');
             exit();
           }}
         />
