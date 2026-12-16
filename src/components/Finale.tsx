@@ -38,12 +38,8 @@ export function Finale({
 }: Props) {
   const { theme, setTheme, hide, setHide } = poster;
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{
-    url: string;
-    file: File;
-    canShare: boolean;
-    key: string;
-  }>();
+  const [shareFailed, setShareFailed] = useState(false);
+  const [result, setResult] = useState<{ url: string; file: File; key: string }>();
   const key = `${theme}-${hide}`;
   const privacy = hide ? ', sense els noms de les parades' : '';
   const comparing = 'years' in wrapped;
@@ -62,13 +58,9 @@ export function Finale({
       .then((file) => {
         if (!current) return;
         url = URL.createObjectURL(file);
-        let canShare = false;
-        try {
-          canShare = !!navigator.share && !!navigator.canShare?.({ files: [file] });
-        } catch {
-          canShare = false;
-        }
-        setResult({ file, url, canShare, key });
+        // The file is generated before any tap, so sharing can start inside
+        // the tap handler without losing the user-gesture window.
+        setResult({ file, url, key });
       })
       .catch(() => {
         if (current)
@@ -121,33 +113,32 @@ export function Finale({
           </label>
         )}
         <div className="save">
-          {ready && result.canShare && (
-            <ShareButton
-              className="primary"
-              file={result.file}
-              onFailure={() => {
-                setError(
-                  'No hem pogut compartir la imatge. Descarrega-la i envia-la des del dispositiu.'
-                );
-                setResult({ ...result, canShare: false });
-              }}
-            />
-          )}
           {ready ? (
-            <a
-              className={result.canShare ? 'outline' : 'primary'}
-              href={result.url}
-              download={result.file.name}
-            >
-              <Download size={21} />
-              Descarrega el PNG
-            </a>
+            <>
+              <ShareButton
+                className="primary"
+                file={result.file}
+                onFailure={() => { setShareFailed(true); setError('Aquest navegador no pot compartir la imatge directament. Descarrega el PNG i envia’l des del dispositiu.'); }}
+              />
+              <a className="outline" href={result.url} download={result.file.name}>
+                <Download size={21} />
+                Descarrega el PNG
+              </a>
+            </>
           ) : (
-            <button disabled className="primary">
-              Descarrega el PNG
-            </button>
+            <>
+              <button disabled className="primary">
+                Comparteix la imatge
+              </button>
+              <button disabled className="outline">
+                <Download size={21} />
+                Descarrega el PNG
+              </button>
+            </>
           )}
-          {(!ready || !result.canShare) && <ShareButton className="outline" />}
+          {/* The link travels in the shared text; only offer it separately
+              when sharing the image itself is not possible. */}
+          {shareFailed && <ShareButton className="outline" />}
         </div>
         {error && <p role="alert">{error}</p>}
         {compare && (

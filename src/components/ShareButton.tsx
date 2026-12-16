@@ -15,17 +15,31 @@ export function ShareButton({ file, className = '', disabled, onFailure }: Props
   const [manual, setManual] = useState(false);
   const url = 'https://t-wrapped.nuvol.cat/';
 
+  const [sharing, setSharing] = useState(false);
+
   async function share() {
+    if (sharing) return;
     if (navigator.share) {
+      // Some browsers report canShare({ files }) === false yet still accept
+      // the share, so always try with the pre-generated file first.
+      setSharing(true);
       try {
         await navigator.share(
           file
-            ? { files: [file], title: 'El meu T-Wrapped' }
+            ? {
+                files: [file],
+                title: 'El meu T-Wrapped',
+                // Link inside the text: several targets drop `url` when
+                // files are attached, but keep the text with the image.
+                text: `El meu any amb la T-Mobilitat: ${url}`,
+              }
             : { url, title: 'T-Wrapped | El teu any amb la T-Mobilitat' }
         );
         return;
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return;
+      } finally {
+        setSharing(false);
       }
     }
     if (file) return onFailure?.();
@@ -51,11 +65,11 @@ export function ShareButton({ file, className = '', disabled, onFailure }: Props
       <button
         className={`share-button ${className}`}
         aria-label={label}
-        disabled={disabled}
+        disabled={disabled || sharing}
         onClick={share}
       >
         <Share2 size={19} />
-        <span>{className && !file ? label : 'Comparteix'}</span>
+        <span>{label}</span>
       </button>
       {!file && (
         <dialog
