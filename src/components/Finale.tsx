@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowLeftRight, Check, Download, RefreshCw } from 'lucide-re
 import type { Wrapped } from '../utils/years';
 import { makePoster, posters } from '../utils/imageExport';
 import { quantity, validations, yearRange } from '../utils/dates';
+import { canShareFiles } from '../utils/share';
 import { ShareButton } from './ShareButton';
 import { Credit } from './Brand';
 
@@ -38,7 +39,6 @@ export function Finale({
 }: Props) {
   const { theme, setTheme, hide, setHide } = poster;
   const [error, setError] = useState('');
-  const [shareFailed, setShareFailed] = useState(false);
   const [result, setResult] = useState<{ url: string; file: File; key: string }>();
   const key = `${theme}-${hide}`;
   const privacy = hide ? ', sense els noms de les parades' : '';
@@ -73,6 +73,10 @@ export function Finale({
   }, [wrapped, theme, hide, demo, key]);
 
   const ready = result?.key === key;
+  // Firefox / DuckDuckGo (and others) expose share for links but not files.
+  // Offer image share only when canShare({ files }) says yes; otherwise the
+  // primary action is link share from the first tap.
+  const imageShareSupported = !!(ready && result && canShareFiles([result.file]));
   return (
     <section className="finale" hidden={hidden}>
       <div className="poster">
@@ -117,8 +121,12 @@ export function Finale({
             <>
               <ShareButton
                 className="primary"
-                file={result.file}
-                onFailure={() => { setShareFailed(true); setError('Aquest navegador no pot compartir la imatge directament. Descarrega el PNG i envia’l des del dispositiu.'); }}
+                file={imageShareSupported ? result.file : undefined}
+                onFailure={() => {
+                  setError(
+                    'No hem pogut compartir la imatge. Descarrega el PNG i envia’l des del dispositiu.'
+                  );
+                }}
               />
               <a className="outline" href={result.url} download={result.file.name}>
                 <Download size={21} />
@@ -128,7 +136,7 @@ export function Finale({
           ) : (
             <>
               <button disabled className="primary">
-                Comparteix la imatge
+                Preparant la imatge…
               </button>
               <button disabled className="outline">
                 <Download size={21} />
@@ -136,9 +144,6 @@ export function Finale({
               </button>
             </>
           )}
-          {/* The link travels in the shared text; only offer it separately
-              when sharing the image itself is not possible. */}
-          {shareFailed && <ShareButton className="outline" />}
         </div>
         {error && <p role="alert">{error}</p>}
         {compare && (
